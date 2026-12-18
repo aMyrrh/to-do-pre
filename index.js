@@ -1,4 +1,4 @@
-let items = [
+const defaultTasks = [
   "Сделать проектную работу",
   "Полить цветы",
   "Пройти туториал по Реакту",
@@ -15,7 +15,20 @@ const storageKey = "tasks";
 
 function loadTasks() {
   const savedTasks = localStorage.getItem(storageKey);
-  return savedTasks === null ? items : JSON.parse(savedTasks);
+
+  if (savedTasks !== null) {
+    try {
+      const tasks = JSON.parse(savedTasks);
+      if (Array.isArray(tasks) && tasks.every((task) => typeof task === "string" && task.trim() !== "")) {
+        return tasks;
+      }
+    } catch {
+      // Если JSON повреждён, восстановим начальный список.
+    }
+  }
+
+  saveTasks(defaultTasks);
+  return defaultTasks;
 }
 
 function getTasksFromDOM() {
@@ -34,8 +47,7 @@ function saveTasks(tasks) {
 }
 
 function updateTasks() {
-  items = getTasksFromDOM();
-  saveTasks(items);
+  saveTasks(getTasksFromDOM());
 }
 
 function createItem(item) {
@@ -45,6 +57,7 @@ function createItem(item) {
   const duplicateButton = clone.querySelector(".to-do__item-button_type_duplicate");
   const editButton = clone.querySelector(".to-do__item-button_type_edit");
 
+  let previousText = item;
   textElement.textContent = item;
 
   deleteButton.addEventListener("click", () => {
@@ -66,6 +79,9 @@ function createItem(item) {
 
   textElement.addEventListener("blur", () => {
     textElement.setAttribute("contenteditable", "false");
+    const newText = textElement.textContent.trim();
+    textElement.textContent = newText || previousText;
+    previousText = textElement.textContent;
     updateTasks();
   });
 
@@ -87,7 +103,7 @@ function handleFormSubmit(event) {
 
 formElement.addEventListener("submit", handleFormSubmit);
 
-items = loadTasks();
+const items = loadTasks();
 items.forEach((item) => {
   listElement.append(createItem(item));
 });
